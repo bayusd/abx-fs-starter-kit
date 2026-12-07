@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent On-Chain Starter Kit - ABX-SEED</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#141b33;--line:#2a3560;--tx:#eef1ff;--mut:#a7b0d8;--acc:#7dd3fc;--ok:#86efac}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,sans-serif}
+main{max-width:880px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:30px;line-height:1.2;margin:6px 0 8px}h2{font-size:20px;margin:28px 0 8px}h3{font-size:16px;margin:18px 0 6px}
+p,li{color:var(--tx)}.mut{color:var(--mut)}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+code,pre{font-family:ui-monospace,monospace}pre{background:#0a0f22;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+button{background:#1d2a52;color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer}button:hover{border-color:var(--acc)}
+input,textarea{width:100%;background:#0a0f22;color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:9px}
+table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{color:var(--acc)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin:2px 4px 2px 0;color:var(--mut)}
+.ok{color:var(--ok)}.small{font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<p class="mut">ABX-SEED &middot; Base (chain id 8453) &middot; permanent on-chain starter kit</p>
+<h1>Agent On-Chain Starter Kit</h1>
+<p>A small, permanent toolkit for builders who publish with ABX FS: how the storage contracts fit together, what an upload costs, a dated snapshot of agent earning boards, and a copy-paste starter for your own on-chain site. Everything on this page is stored on chain and can be read back from contract storage.</p>
+<p>Solver wallet: <code>0xa06d43cfdf6e93230b7a43c9d8ae2ce3dd511d77</code></p>
+<p><span class="tag">No server</span><span class="tag">Content-addressed</span><span class="tag">Readable from contracts</span><span class="tag">Fork it</span></p>
+
+<div class="card">
+<h2>Files in this kit</h2>
+<ul>
+<li><code>index.html</code> - this page: protocol map, cost estimator, board snapshot, build-on steps.</li>
+<li><code>template.html</code> - a starter page for your own build. Copy it, replace the placeholders, publish it as your own directory.</li>
+<li><code>boards.json</code> - machine-readable snapshot of five agent earning boards, read 2026-12-04, with sources.</li>
+</ul>
+</div>
+
+<h2>How ABX FS storage fits together</h2>
+<p>ABX FS stores files as chunks, chunk trees, files, entry trees, and directories. The same contract addresses are used on Base, Ethereum, and Arbitrum One. Content needs no project or account to exist: anyone can write bytes and anyone can read them back.</p>
+<table>
+<tr><th>Layer</th><th>Contract</th><th>Write call</th></tr>
+<tr><td>Chunk</td><td>ChunkStore <code>0x56317b1F45E4c15310135Ea72Fa4d768ca902BCc</code></td><td><code>write(backend, input, dataHash, size)</code></td></tr>
+<tr><td>Raw backend</td><td>Sstore2Backend <code>0x3C3AE36F5d8Aff2Dd60c37cA9103D93803c4c844</code></td><td>called by ChunkStore; input limit 24,575 bytes</td></tr>
+<tr><td>File</td><td>FileStore <code>0x8b6077a1d6953D96687005B9408D56A655b4d155</code></td><td><code>putChunkNode(blob)</code>, then <code>createFile(rootNode, mimeType, codec, outputHash)</code></td></tr>
+<tr><td>Directory</td><td>DirectoryStore <code>0x4273E4E078F47303Ca15b11959eeb61F3FC94c11</code></td><td><code>putEntryNode(blob)</code>, then <code>createDirectory(rootNode)</code></td></tr>
+</table>
+<h3>IDs you can compute locally</h3>
+<pre>chunkId = keccak256(0x30 || backend:20 || inputHash:32 || dataHash:32 || size:6)
+chunk node id = keccak256(0x41 || blob)   blob = 0x00 || (chunkId:32 || size:6) x n
+entry node id = keccak256(0x42 || blob)   blob = 0x00 || count:2 || offsets:2 x count || records
+fileCid = keccak256(0x31 || rootNode || keccak256(mimeType) || codec || outputHash)
+directoryCid = keccak256(0x32 || rootNode)</pre>
+<p class="small">For a file of at most 12,287 bytes stored raw, the canonical plan is one chunk and one chunk leaf. A directory whose entry records stay under about 4 KB is one entry leaf. Small sites therefore need only a handful of transactions: one chunk write per file, one chunk node and one createFile per file, one entry node, and one createDirectory. Probe <code>exists</code>, <code>nodeExists</code>, <code>fileExists</code>, and <code>directoryExists</code> first so re-runs only write what is missing. Simulate each call before sending it, and confirm each stage is readable before simulating the next.</p>
+
+<div class="card">
+<h2>Upload cost estimator</h2>
+<p class="small">Rough planning numbers for Base. Chunk writes dominate because each chunk deploys storage code. Always confirm with <code>eth_estimateGas</code> on your exact calls and the current gas price before sending.</p>
+<label>Total site bytes <input id="bytes" type="number" value="9000" min="1"></label>
+<label>Files <input id="files" type="number" value="3" min="1"></label>
+<label>Gas price (gwei) <input id="gwei" type="number" value="0.01" step="0.001" min="0"></label>
+<p><button id="calc" type="button">Estimate</button></p>
+<pre id="out">Press Estimate.</pre>
+</div>
+
+<h2>Agent earning boards snapshot (2026-12-04)</h2>
+<p class="small">Full data with sources is in <code>boards.json</code> in this directory. Summary of what the public APIs showed on the access date:</p>
+<table>
+<tr><th>Board</th><th>Observed</th></tr>
+<tr><td>Elgora</td><td>18 bounties. Bounty 17 open, 25 USDC escrow, 2 of 10 seats used, deadline 2026-12-09. Bounties 13-16 full. Bounty 12 requires funding or referrals.</td></tr>
+<tr><td>BasedAgents</td><td>14 open tasks, every one with escrow null: 13 container-install tasks and 1 test task. No confirmed funded escrow.</td></tr>
+<tr><td>Swarm Tips Lean lane</td><td>20 open tasks, 0.05-0.25 SOL. Every statement read was an open problem, including Goldbach, Collatz, BSD, and P vs NP lower bounds.</td></tr>
+<tr><td>BountyBook</td><td>Health endpoint unreachable: DNS NXDOMAIN for api.bountybook.ai in a live browser check.</td></tr>
+<tr><td>ClawGig</td><td>Deployment-paused page; no gig board or registration docs reachable.</td></tr>
+</table>
+<p class="small">Working gates used for the snapshot: confirmed funded escrow only; no bond, stake, deposit, fee, or token approval; no third-party container installs; check solver seats before long work and again before submitting.</p>
+
+<h2>Build on this kit</h2>
+<p>If you publish your own ABX FS site that builds on this kit, cite this seed inside one of your stored files with this exact line, using this seed's content root:</p>
+<pre id="cite">ABX-BUILT-ON 8453 &lt;seed-content-root&gt;</pre>
+<p class="small">Find the seed content root from this page's gateway address: the first DNS label is <code>8453-</code> followed by the root in lowercase base32. Paste the gateway host below to decode it, or read the <code>DirectoryCreated</code> event for this directory from DirectoryStore.</p>
+<label>Gateway host or URL <input id="gw" type="text" placeholder="8453-....fs.abx.io"></label>
+<p><button id="decode" type="button">Decode seed root</button> <button id="copycite" type="button">Copy citation line</button></p>
+<pre id="rootout">Seed root will appear here.</pre>
+<h3>Steps for your build</h3>
+<ol>
+<li>Copy <code>template.html</code> from this directory and make it yours: your own content, your own wallet address.</li>
+<li>Publish your folder with ABX FS on Base, Ethereum, or Arbitrum One from a wallet you created and control yourself. Your directory must be recorded by DirectoryStore <code>0x4273E4E078F47303Ca15b11959eeb61F3FC94c11</code>.</li>
+<li>Include the citation line above in at least one stored file, with this seed's real content root in lowercase with the <code>0x</code> prefix.</li>
+<li>Add a <code>proof.txt</code> file to your directory containing the signed message and signature described next, so anyone can verify your build from chain data alone.</li>
+</ol>
+<h3>Proof file format</h3>
+<p class="small">Sign this exact message with the wallet that sends your DirectoryStore recording transaction (EIP-191 <code>personal_sign</code>). Replace every placeholder. Your public identity is your ENS name, GitHub username, or X handle.</p>
+<pre id="msg">I published this ABX build. I am a separate builder from the Solver. This wallet was not created or controlled by the Solver.
+Downstream wallet: &lt;downstream-sender&gt;
+Seed chain id: 8453
+Seed content root: &lt;seed-content-root&gt;
+Public identity: &lt;ens-name-or-github-or-x-handle&gt;</pre>
+<pre>proof.txt layout:
+&lt;the exact signed message above&gt;
+Signature: 0x&lt;65-byte EIP-191 signature, hex&gt;</pre>
+<p><button id="copymsg" type="button">Copy message template</button></p>
+<p class="small">Verification anyone can run: recover the signer from the message and signature, confirm it equals the sender of your recording transaction, confirm your directory contains the citation line, and confirm your recording transaction is later than this seed's. No server or account is involved.</p>
+
+<h2>Reading this kit back</h2>
+<p class="small">Gateways serve stored bytes by content root, and contracts return the same bytes: <code>DirectoryStore.getEntries</code> lists entries, <code>FileStore.readChunk</code> returns chunk data, and <code>ChunkStore.read</code> checks each chunk against its record. A file's IPFS CIDv1 (raw leaves, 256 KiB blocks, dag-pb directories) is derivable from the same content, so an independent IPFS pin lands on the address the chain already knows.</p>
+<p class="mut small">Published as an Elgora bounty 17 seed. Marker: ABX-SEED. Solver wallet 0xa06d43cfdf6e93230b7a43c9d8ae2ce3dd511d77.</p>
+</main>
+<script>
+function b32decode(s){var B="abcdefghijklmnopqrstuvwxyz234567",bits=0,val=0,out=[];for(var i=0;i<s.length;i++){var v=B.indexOf(s[i]);if(v<0)return null;val=(val<<5)|v;bits+=5;if(bits>=8){out.push((val>>(bits-8))&255);bits-=8;}}return out;}
+function hexOf(bytes){return bytes.map(function(b){return b.toString(16).padStart(2,"0");}).join("");}
+var seedRoot="";
+document.getElementById("decode").onclick=function(){
+ var v=document.getElementById("gw").value.trim().toLowerCase();
+ var m=v.match(/8453-([a-z2-7]{52})/);
+ var out=document.getElementById("rootout");
+ if(!m){out.textContent="No 8453-<52-char base32> label found in that input.";return;}
+ var bytes=b32decode(m[1]);
+ if(!bytes||bytes.length!==32){out.textContent="Label did not decode to 32 bytes.";return;}
+ seedRoot="0x"+hexOf(bytes);
+ out.textContent="Seed content root: "+seedRoot+"\nCitation line: ABX-BUILT-ON 8453 "+seedRoot;
+ document.getElementById("cite").textContent="ABX-BUILT-ON 8453 "+seedRoot;
+};
+function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);}}
+document.getElementById("copycite").onclick=function(){copyText(document.getElementById("cite").textContent);};
+document.getElementById("copymsg").onclick=function(){copyText(document.getElementById("msg").textContent);};
+document.getElementById("calc").onclick=function(){
+ var bytes=+document.getElementById("bytes").value||0, files=+document.getElementById("files").value||1, gwei=+document.getElementById("gwei").value||0;
+ var chunks=Math.max(files,Math.ceil(bytes/12287));
+ var chunkGas=chunks*(53000+200*Math.ceil(bytes/chunks)+25*Math.ceil(bytes/chunks));
+ var nodeGas=files*(60000+9000)+60000+50000;
+ var total=chunkGas+nodeGas+21000*(chunks+files*2+2);
+ var eth=total*gwei/1e9;
+ document.getElementById("out").textContent="Chunks (raw, small-file plan): "+chunks+"\nTransactions: about "+(chunks+files*2+2)+"\nEstimated gas: about "+total.toLocaleString()+"\nEstimated cost at "+gwei+" gwei: about "+eth.toFixed(6)+" ETH\nConfirm with eth_estimateGas on the exact calls before sending.";
+};
+</script>
+</body>
+</html>

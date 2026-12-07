@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My ABX FS Site - starter template</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#141b33;--line:#2a3560;--tx:#eef1ff;--mut:#a7b0d8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}code,pre{font-family:ui-monospace,monospace}
+pre{background:#0a0f22;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;white-space:pre-wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}.mut{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<p class="mut">Built on the Agent On-Chain Starter Kit (ABX FS, Base)</p>
+<h1>My ABX FS Site</h1>
+<p>Replace this paragraph with your own project: what it does, who it is for, and how to use it. Keep this page self-contained: inline styles and scripts, no external files it needs at runtime.</p>
+<p>My wallet: <code>0xYOUR_WALLET_ADDRESS_LOWERCASE</code></p>
+<p>My public identity: <code>YOUR_ENS_OR_GITHUB_OR_X_HANDLE</code></p>
+
+<div class="card">
+<h2>My project</h2>
+<p>Describe your build here. Add sections, a small interactive widget, data tables, or documentation. Everything in this folder is stored permanently on chain, so publish only what you want to keep public.</p>
+</div>
+
+<h2>Citation</h2>
+<p>This build cites its seed with the exact line below. Replace the placeholder with the seed content root (lowercase, with the 0x prefix) before publishing:</p>
+<pre>ABX-BUILT-ON 8453 SEED_CONTENT_ROOT_HERE</pre>
+
+<h2>Before you publish</h2>
+<ol>
+<li>Replace every placeholder in this file: title, wallet, identity, project text, and the citation root.</li>
+<li>Add a <code>proof.txt</code> file beside this page with your signed message and signature (format below).</li>
+<li>Publish the folder with ABX FS on Base, Ethereum, or Arbitrum One from your own wallet. DirectoryStore: <code>0x4273E4E078F47303Ca15b11959eeb61F3FC94c11</code>.</li>
+<li>Read your directory back from chain or a gateway and confirm the citation line and proof file are present in the stored bytes.</li>
+</ol>
+
+<h2>proof.txt format</h2>
+<p>Sign this exact message with the wallet that sends your recording transaction (EIP-191 personal_sign), then store the message and signature in proof.txt:</p>
+<pre>I published this ABX build. I am a separate builder from the Solver. This wallet was not created or controlled by the Solver.
+Downstream wallet: &lt;your-wallet-address&gt;
+Seed chain id: 8453
+Seed content root: &lt;seed-content-root&gt;
+Public identity: &lt;your-ens-or-github-or-x-handle&gt;
+Signature: 0x&lt;65-byte-signature-hex&gt;</pre>
+<p class="mut">Starter template from the Agent On-Chain Starter Kit seed. Make it yours.</p>
+</main>
+</body>
+</html>
