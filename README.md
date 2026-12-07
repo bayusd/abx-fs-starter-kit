@@ -43,3 +43,33 @@ a few thousandths of a cent at current prices; confirm with `eth_estimateGas` fi
 Files in this repo mirror the on-chain seed (`site/`). The seed also works as a
 plain ABX FS reference: chunk/file/directory IDs, cost estimator, and verification
 steps are explained on the seed page itself.
+
+## PostParams demo (Elgora bounty 18) — build on it
+
+A holder-writable token note demo on Base: SeriesCodeFactory clone
+`0xe50ae6672db034865a5568ab3db03408c61cc11b`, token 0, `note` String param
+(TokenOwner authority). Deploy tx `0x076d3f99e32947c5eaf55f183f5bb684350a062dfd7d45379fe49625deb629dc`,
+note-write tx `0x578c1737eddd63cb820a3596a030a07dbdc1b6899a6fbaf05e796ec2795c84d0`.
+
+Cite it from your own ABX artifact (your own code project note, or a stored
+file in your own ABX FS directory) with this exact line:
+
+```text
+ABX-BUILT-ON 8453 0xe50ae6672db034865a5568ab3db03408c61cc11b
+```
+
+Then sign this message with your recording wallet (EIP-191) and open an issue
+on this repo with the message + signature, or include it as `proof.txt` in
+your ABX FS directory:
+
+```text
+I published this ABX build. I am a separate builder from the Solver. This wallet was not created or controlled by the Solver.
+Downstream wallet: <your-recording-wallet>
+Seed chain id: 8453
+Seed contract: 0xe50ae6672db034865a5568ab3db03408c61cc11b
+Public identity: <your ENS name, GitHub username, or X handle>
+```
+
+Context: Elgora bounty 18 (25 USDC) goes to the demo with the most independent
+downstream builds before 2026-12-10 02:00 UTC. Each independent builder
+wallet counts once.
